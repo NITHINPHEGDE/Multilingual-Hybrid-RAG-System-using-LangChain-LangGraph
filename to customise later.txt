@@ -1,0 +1,33 @@
+What will these documents contain?
+RBI
+- Banking regulations
+- KYC requirements
+- Lending guidelines
+- NBFC regulations
+- Digital payment guidelines
+SEBI
+- Stock market regulations
+- Broker compliance requirements
+- Mutual fund regulations
+- Investment adviser guidelines
+CBIC
+- GST rules
+- GST rates and notifications
+- Input Tax Credit regulations
+- GST return requirements
+Income Tax
+- Income Tax Rules
+- Tax notifications
+- CBDT circulars
+- Tax compliance requirements
+These documents will eventually become the knowledge source for your AI compliance assistant.
+
+
+python download_documents.py --authorities sebi --max-files 100
+
+
+
+(bharath_compilance) PS C:\Users\npheg\Desktop\project\Multilingual Hybrid RAG System using LangChain & LangGraph\bharath_compilance> python -c "from app.database.connection import test_connection; test_connection()"
+PostgreSQL connection successful.
+PostgreSQL 18.7 on x86_64-windows, compiled by msvc-19.44.35229, 64-bit
+(bharath_compilance) PS C:\Users\npheg\Desktop\project\Multilingual Hybrid RAG System using LangChain & LangGraph\bharath_compilance> python -c "from app.database.connection import init_db; init_db()"
