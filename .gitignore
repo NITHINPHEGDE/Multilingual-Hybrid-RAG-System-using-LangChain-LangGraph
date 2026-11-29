@@ -31,6 +31,10 @@ build/
 .DS_Store
 Thumbs.db
 
+# Personal notes
+note.txt
+to customise later.txt
+
 # Logs
 *.log
 
