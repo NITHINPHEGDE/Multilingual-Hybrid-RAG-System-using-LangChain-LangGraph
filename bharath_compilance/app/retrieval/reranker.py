@@ -32,6 +32,7 @@ import os
 from pathlib import Path
 from typing import Optional
 
+import torch
 from dotenv import load_dotenv
 from sentence_transformers import CrossEncoder
 
@@ -71,8 +72,8 @@ class Reranker:
         Candidates to fetch from V3 before reranking (default 20).
     model_name : str
         HuggingFace model id of the cross-encoder.
-    device : str
-        "cuda" or "cpu".
+    device : str | None
+        "cuda" or "cpu" (auto-detected if omitted).
     hybrid_retriever : HybridRetriever | None
         Pre-built V3 retriever; created lazily if omitted.
     """
@@ -82,13 +83,13 @@ class Reranker:
         top_k: int = DEFAULT_TOP_K,
         candidate_k: int = DEFAULT_CANDIDATE_K,
         model_name: str = RERANKER_MODEL,
-        device: str = "cuda",
+        device: Optional[str] = None,
         hybrid_retriever: Optional[HybridRetriever] = None,
     ):
         self.top_k = top_k
         self.candidate_k = candidate_k
         self.model_name = model_name
-        self.device = device
+        self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
         self._hybrid = hybrid_retriever
         self._model: Optional[CrossEncoder] = None
 

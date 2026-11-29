@@ -24,8 +24,8 @@ MODEL_NAME = os.getenv("EMBEDDING_MODEL")
 
 EXPECTED_DIMENSION = 1024
 
-# GPU configuration
-DEVICE = "cuda"
+# GPU configuration (auto-fallback to CPU if CUDA is unavailable)
+DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 MODEL_BATCH_SIZE = 2
 
 # JSONL processing configuration

@@ -626,9 +626,14 @@ def main(argv: list[str] | None = None) -> None:
 
     v1 = DenseRetriever(top_k=args.k)
     v2 = BM25Search(top_k=args.k)
-    v3 = HybridRetriever(top_k=args.k, candidate_k=20)
+    v3 = HybridRetriever(
+        top_k=args.k,
+        candidate_k=20,
+        dense_retriever=v1,
+        bm25_search=v2,
+    )
     v4 = Reranker(top_k=args.k, candidate_k=20, hybrid_retriever=v3)
-    v5 = FilteredRetriever(top_k=args.k, candidate_k=20)
+    v5 = FilteredRetriever(top_k=args.k, candidate_k=20, reranker=v4)
 
     version_map: dict[str, RetrieverFn] = {
         "v1": lambda q: v1.search(q),
