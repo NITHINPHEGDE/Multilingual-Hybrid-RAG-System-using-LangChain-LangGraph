@@ -134,9 +134,9 @@ def _build_sql_filters(
         placeholders = ", ".join(
             f":authority_{i}" for i in range(len(vals))
         )
-        clauses.append(f"authority IN ({placeholders})")
+        clauses.append(f"LOWER(authority) IN ({placeholders})")
         for i, v in enumerate(vals):
-            params[f"authority_{i}"] = v
+            params[f"authority_{i}"] = str(v).lower()
 
     # --- language ---
     if filters.language is not None:
@@ -148,11 +148,11 @@ def _build_sql_filters(
         placeholders = ", ".join(
             f":language_{i}" for i in range(len(vals))
         )
-        clauses.append(f"language IN ({placeholders})")
+        clauses.append(f"LOWER(language) IN ({placeholders})")
         for i, v in enumerate(vals):
-            params[f"language_{i}"] = v
+            params[f"language_{i}"] = str(v).lower()
 
-    # --- doc_type (stored in JSONB metadata column) ---
+    # --- doc_type (stored in JSONB metadata column as document_type or doc_type) ---
     if filters.doc_type is not None:
         vals = (
             filters.doc_type
@@ -163,10 +163,10 @@ def _build_sql_filters(
             f":doc_type_{i}" for i in range(len(vals))
         )
         clauses.append(
-            f"metadata->>'doc_type' IN ({placeholders})"
+            f"LOWER(COALESCE(metadata->>'document_type', metadata->>'doc_type', '')) IN ({placeholders})"
         )
         for i, v in enumerate(vals):
-            params[f"doc_type_{i}"] = v
+            params[f"doc_type_{i}"] = str(v).lower()
 
     # --- issued_date range ---
     if filters.issued_after is not None:
@@ -292,6 +292,17 @@ class FilteredDenseRetriever:
 # POST-FILTER HELPER
 # ==========================================================
 
+def _as_date(value: Any) -> Optional[date]:
+    if not value:
+        return None
+    if isinstance(value, date):
+        return value
+    try:
+        return date.fromisoformat(str(value)[:10])
+    except (ValueError, TypeError):
+        return None
+
+
 def _post_filter(
     results: list[RetrievalResult],
     filters: MetadataFilters,
@@ -308,48 +319,62 @@ def _post_filter(
 
         # authority
         if filters.authority is not None:
-            allowed = (
-                filters.authority
-                if isinstance(filters.authority, list)
-                else [filters.authority]
-            )
-            if r.authority not in allowed:
+            allowed = {
+                str(v).lower()
+                for v in (
+                    filters.authority
+                    if isinstance(filters.authority, list)
+                    else [filters.authority]
+                )
+            }
+            if (r.authority or "").lower() not in allowed:
                 continue
 
         # language
         if filters.language is not None:
-            allowed = (
-                filters.language
-                if isinstance(filters.language, list)
-                else [filters.language]
-            )
-            if r.language not in allowed:
+            allowed = {
+                str(v).lower()
+                for v in (
+                    filters.language
+                    if isinstance(filters.language, list)
+                    else [filters.language]
+                )
+            }
+            if (r.language or "").lower() not in allowed:
                 continue
 
         # doc_type
         if filters.doc_type is not None:
-            allowed = (
-                filters.doc_type
-                if isinstance(filters.doc_type, list)
-                else [filters.doc_type]
-            )
-            if r.metadata.get("doc_type") not in allowed:
+            allowed = {
+                str(v).lower()
+                for v in (
+                    filters.doc_type
+                    if isinstance(filters.doc_type, list)
+                    else [filters.doc_type]
+                )
+            }
+            actual_type = str(
+                r.metadata.get("document_type") or r.metadata.get("doc_type") or ""
+            ).lower()
+            if actual_type not in allowed:
                 continue
 
         # issued_date range
-        if filters.issued_after and r.issued_date:
-            if r.issued_date < filters.issued_after:
+        r_issued = _as_date(r.issued_date)
+        if filters.issued_after:
+            if not r_issued or r_issued < filters.issued_after:
                 continue
-        if filters.issued_before and r.issued_date:
-            if r.issued_date > filters.issued_before:
+        if filters.issued_before:
+            if not r_issued or r_issued > filters.issued_before:
                 continue
 
         # effective_date range
-        if filters.effective_after and r.effective_date:
-            if r.effective_date < filters.effective_after:
+        r_effective = _as_date(r.effective_date)
+        if filters.effective_after:
+            if not r_effective or r_effective < filters.effective_after:
                 continue
-        if filters.effective_before and r.effective_date:
-            if r.effective_date > filters.effective_before:
+        if filters.effective_before:
+            if not r_effective or r_effective > filters.effective_before:
                 continue
 
         # applicability substring
